@@ -9,13 +9,11 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest  # AESDumpster 通常需要 Windows 环境
+    runs-on: windows-latest  # C++ 项目需要 Windows + Visual Studio 工具链
 
     strategy:
       matrix:
         configuration: [ Release, Debug ]
-        # 如果你的项目支持多 .NET 版本，可以取消下面注释
-        # dotnet-version: [ '6.0.x', '8.0.x' ]
 
     steps:
       - name: Checkout code
@@ -23,26 +21,11 @@ jobs:
         with:
           fetch-depth: 0  # 获取完整历史，便于版本号生成
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-          # 如果项目使用多个版本，改为：
-          # dotnet-version: ${{ matrix.dotnet-version }}
-
-      # 如果需要 MSBuild（.NET Framework 项目）
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Restore dependencies
-        run: dotnet restore AESDumpster/AESDumpster.sln
-
       - name: Build solution
-        run: dotnet build AESDumpster/AESDumpster.sln --configuration ${{ matrix.configuration }} --no-restore
-
-      - name: Run tests
-        run: dotnet test AESDumpster/AESDumpster.sln --configuration ${{ matrix.configuration }} --no-build --verbosity normal
-        continue-on-error: true  # 如果没有测试项目，不中断构建
+        run: msbuild AESDumpster/AESDumpster.sln /p:Configuration=${{ matrix.configuration }} /p:Platform="x64" /m /v:minimal
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -51,5 +34,7 @@ jobs:
           path: |
             AESDumpster/**/bin/${{ matrix.configuration }}/
             AESDumpster/**/bin/${{ matrix.configuration }}/**
+            AESDumpster/x64/${{ matrix.configuration }}/
+            AESDumpster/**/x64/${{ matrix.configuration }}/
           retention-days: 30
           if-no-files-found: warn
